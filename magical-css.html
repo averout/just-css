@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Averra Ultra AI Core</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #010105;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #fff;
+  }
+
+  .reels {
+    position: relative;
+    width: min(100vw, 430px);
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: 34px;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.32), transparent 28%),
+      radial-gradient(circle at 18% 70%, rgba(59, 130, 246, 0.2), transparent 34%),
+      radial-gradient(circle at 82% 18%, rgba(34, 211, 238, 0.12), transparent 28%),
+      linear-gradient(180deg, #070710 0%, #030307 58%, #010104 100%);
+    box-shadow: 0 35px 130px rgba(0, 0, 0, 0.75);
+    isolation: isolate;
+  }
+
+  .reels::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(circle at center, black 0%, transparent 76%);
+    z-index: -3;
+  }
+
+  .noise {
+    position: absolute;
+    inset: -50%;
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,0.16) 1px, transparent 1px);
+    background-size: 34px 34px;
+    opacity: 0.08;
+    animation: noiseMove 7s linear infinite;
+    z-index: -2;
+  }
+
+  @keyframes noiseMove {
+    from { transform: translate3d(0,0,0) rotate(0deg); }
+    to { transform: translate3d(34px,34px,0) rotate(4deg); }
+  }
+
+  .matrix {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0.35;
+    z-index: -1;
+  }
+
+  .stream {
+    position: absolute;
+    top: -120%;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(134, 239, 172, 0.55);
+    text-shadow: 0 0 10px rgba(134, 239, 172, 0.45);
+    writing-mode: vertical-rl;
+    animation: rain 7s linear infinite;
+  }
+
+  .s1 { left: 8%; animation-delay: -1s; }
+  .s2 { left: 22%; animation-duration: 9s; animation-delay: -4s; }
+  .s3 { left: 37%; animation-duration: 6s; animation-delay: -2.4s; }
+  .s4 { left: 58%; animation-duration: 8s; animation-delay: -5s; }
+  .s5 { left: 75%; animation-duration: 10s; animation-delay: -3s; }
+  .s6 { left: 91%; animation-duration: 7.5s; animation-delay: -6s; }
+
+  @keyframes rain {
+    to { transform: translateY(250%); }
+  }
+
+  .scanline {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(255,255,255,0.035) 0,
+      rgba(255,255,255,0.035) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+    opacity: 0.24;
+    pointer-events: none;
+    animation: scan 4s linear infinite;
+    z-index: 20;
+  }
+
+  @keyframes scan {
+    from { transform: translateY(-40px); }
+    to { transform: translateY(40px); }
+  }
+
+  .top-chip {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.13);
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(18px);
+    color: rgba(255,255,255,0.75);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .title {
+    position: absolute;
+    top: 90px;
+    left: 26px;
+    right: 26px;
+    z-index: 10;
+    text-align: center;
+  }
+
+  .title h1 {
+    margin: 0;
+    font-size: 42px;
+    line-height: 0.95;
+    letter-spacing: -0.07em;
+  }
+
+  .title span {
+    display: block;
+    background: linear-gradient(135deg, #f5f3ff, #a78bfa 45%, #60a5fa 72%, #67e8f9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .title p {
+    margin: 13px auto 0;
+    max-width: 310px;
+    color: rgba(255,255,255,0.56);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .system {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    width: 365px;
+    height: 365px;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+  }
+
+  .ring {
+    position: absolute;
+    inset: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(196, 181, 253, 0.20);
+    animation: ringRotate 14s linear infinite;
+  }
+
+  .ring::before,
+  .ring::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c4b5fd;
+    box-shadow: 0 0 18px #a78bfa, 0 0 42px rgba(167,139,250,0.6);
+  }
+
+  .ring::before { top: -5px; left: 50%; }
+  .ring::after { bottom: -5px; left: 50%; }
+
+  .ring.two {
+    inset: 48px;
+    border-color: rgba(96,165,250,0.20);
+    animation-duration: 9s;
+    animation-direction: reverse;
+    transform: rotateX(64deg);
+  }
+
+  .ring.two::before,
+  .ring.two::after {
+    background: #60a5fa;
+    box-shadow: 0 0 18px #60a5fa, 0 0 42px rgba(96,165,250,0.6);
+  }
+
+  .ring.three {
+    inset: 82px;
+    border-color: rgba(103,232,249,0.18);
+    animation-duration: 6.5s;
+  }
+
+  @keyframes ringRotate {
+    to { transform: rotate(360deg); }
+  }
+
+  .beam {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 325px;
+    height: 1px;
+    transform-origin: center;
+    background: linear-gradient(90deg, transparent, rgba(167,139,250,0.85), transparent);
+    animation: beamSpin 6s linear infinite;
+  }
+
+  .beam.b2 {
+    animation-duration: 8.5s;
+    animation-direction: reverse;
+    background: linear-gradient(90deg, transparent, rgba(96,165,250,0.65), transparent);
+  }
+
+  .beam.b3 {
+    animation-duration: 11s;
+    background: linear-gradient(90deg, transparent, rgba(103,232,249,0.45), transparent);
+  }
+
+  @keyframes beamSpin {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+
+  .core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 126px;
+    height: 126px;
+    transform: translate(-50%, -50%);
+    border-radius: 36px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.03)),
+      radial-gradient(circle at 35% 25%, rgba(255,255,255,0.52), transparent 18%),
+      linear-gradient(135deg, rgba(124,58,237,0.9), rgba(37,99,235,0.62));
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow:
+      0 0 42px rgba(139,92,246,0.85),
+      0 0 110px rgba(59,130,246,0.45),
+      inset 0 0 30px rgba(255,255,255,0.16);
+    display: grid;
+    place-items: center;
+    animation: corePulse 2.6s ease-in-out infinite, glitchCore 5s steps(1) infinite;
+    z-index: 6;
+  }
+
+  @keyframes corePulse {
+    0%,100% { transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
+    50% { transform: translate(-50%, -57%) scale(1.08) rotate(4deg); }
+  }
+
+  @keyframes glitchCore {
+    0%, 92%, 100% { filter: none; }
+    93% { filter: hue-rotate(70deg) contrast(1.4); }
+    94% { transform: translate(-49%, -57%) scale(1.08) rotate(4deg) skewX(7deg); }
+    95% { filter: none; }
+  }
+
+  .core-logo {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 35px;
+    font-weight: 950;
+    letter-spacing: -0.12em;
+    color: white;
+    text-shadow: 0 0 18px rgba(255,255,255,0.6);
+  }
+
+  .node {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #60a5fa;
+    box-shadow: 0 0 16px #60a5fa;
+    animation: nodePulse 2s ease-in-out infinite;
+  }
+
+  .n1 { top: 68px; left: 175px; }
+  .n2 { top: 124px; right: 42px; animation-delay: -0.5s; }
+  .n3 { bottom: 62px; right: 94px; animation-delay: -1s; }
+  .n4 { bottom: 92px; left: 46px; animation-delay: -1.5s; }
+  .n5 { top: 132px; left: 54px; animation-delay: -0.8s; }
+  .n6 { top: 230px; left: 186px; animation-delay: -1.2s; }
+
+  @keyframes nodePulse {
+    0%,100% { transform: scale(1); opacity: 0.65; }
+    50% { transform: scale(1.8); opacity: 1; }
+  }
+
+  .link {
+    position: absolute;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(96,165,250,0.7), transparent);
+    transform-origin: left center;
+    overflow: hidden;
+  }
+
+  .link::after {
+    content: "";
+    position: absolute;
+    left: -30%;
+    top: 0;
+    width: 30%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #ffffff, transparent);
+    animation: dataFlow 1.5s linear infinite;
+  }
+
+  .l1 { top: 75px; left: 181px; width: 132px; transform: rotate(25deg); }
+  .l2 { top: 128px; left: 265px; width: 142px; transform: rotate(113deg); }
+  .l3 { top: 298px; left: 274px; width: 155px; transform: rotate(202deg); }
+  .l4 { top: 274px; left: 50px; width: 148px; transform: rotate(300deg); }
+  .l5 { top: 135px; left: 58px; width: 125px; transform: rotate(330deg); }
+  .l6 { top: 235px; left: 190px; width: 110px; transform: rotate(238deg); }
+
+  @keyframes dataFlow {
+    to { left: 110%; }
+  }
+
+  .alert {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 124px;
+    z-index: 10;
+    padding: 17px;
+    border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.13);
+    background: rgba(4, 4, 12, 0.76);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 24px 90px rgba(0,0,0,0.48);
+    overflow: hidden;
+  }
+
+  .alert::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    transform: translateX(-100%);
+    animation: cardShine 3s ease-in-out infinite;
+  }
+
+  @keyframes cardShine {
+    0%, 45% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .terminal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.28);
+  }
+
+  .status {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 11px;
+    color: #86efac;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    animation: statusSwap 6s steps(1) infinite;
+  }
+
+  .status::before {
+    content: "ERROR";
+    color: #f87171;
+    text-shadow: 0 0 12px rgba(248,113,113,0.7);
+    animation: statusText 6s steps(1) infinite;
+  }
+
+  @keyframes statusText {
+    0%, 28% { content: "ERROR"; color: #f87171; }
+    29%, 55% { content: "REBOOT"; color: #facc15; }
+    56%, 100% { content: "ONLINE"; color: #86efac; }
+  }
+
+  .code-line {
+    position: relative;
+    z-index: 2;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.74);
+  }
+
+  .purple { color: #c4b5fd; }
+  .blue { color: #93c5fd; }
+  .green { color: #86efac; }
+  .red { color: #f87171; }
+  .muted { color: rgba(255,255,255,0.36); }
+
+  .typing::after {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    margin-left: 4px;
+    background: #c4b5fd;
+    vertical-align: -2px;
+    animation: blink 0.75s steps(2) infinite;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  .bottom {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 36px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.72);
+    font-size: 13px;
+  }
+
+  .avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    box-shadow: 0 0 24px rgba(124,58,237,0.7);
+  }
+
+  .badge {
+    padding: 9px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.11);
+    background: rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.68);
+    font-size: 12px;
+  }
+</style>
+</head>
+
+<body>
+  <main class="reels">
+    <div class="noise"></div>
+
+    <div class="matrix">
+      <div class="stream s1">101101001011010010110100</div>
+      <div class="stream s2">011010111001010111001011</div>
+      <div class="stream s3">110010101101001101010110</div>
+      <div class="stream s4">001101011100101011010011</div>
+      <div class="stream s5">101011001010110101001101</div>
+      <div class="stream s6">010110101110010101101001</div>
+    </div>
+
+    <div class="top-chip">frontend lab</div>
+
+    <section class="title">
+      <h1>Это точно <span>просто CSS?</span></h1>
+      <p>Мини-сцена: ядро, нейросеть, data-flow и системный ребут.</p>
+    </section>
+
+    <section class="system">
+      <div class="ring"></div>
+      <div class="ring two"></div>
+      <div class="ring three"></div>
+
+      <div class="beam"></div>
+      <div class="beam b2"></div>
+      <div class="beam b3"></div>
+
+      <div class="link l1"></div>
+      <div class="link l2"></div>
+      <div class="link l3"></div>
+      <div class="link l4"></div>
+      <div class="link l5"></div>
+      <div class="link l6"></div>
+
+      <div class="node n1"></div>
+      <div class="node n2"></div>
+      <div class="node n3"></div>
+      <div class="node n4"></div>
+      <div class="node n5"></div>
+      <div class="node n6"></div>
+
+      <div class="core">
+        <div class="core-logo">av</div>
+      </div>
+    </section>
+
+    <section class="alert">
+      <div class="terminal-top">
+        <div class="dots">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+        <div class="status"></div>
+      </div>
+
+      <div class="code-line"><span class="muted">$</span> init <span class="purple">neural-ui</span></div>
+      <div class="code-line"><span class="red">error</span> → reboot → <span class="green">system online</span></div>
+      <div class="code-line typing"><span class="blue">render</span>("pure css magic")</div>
+    </section>
+
+    <footer class="bottom">
+      <div class="brand">
+        <div class="avatar">av</div>
+        <div>
+          <strong>averout</strong><br>
+          <span>@averralogs</span>
+        </div>
+      </div>
+      <div class="badge">HTML • CSS</div>
+    </footer>
+
+    <div class="scanline"></div>
+  </main>
+</body>
+</html>
